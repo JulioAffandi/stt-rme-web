@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { Info } from "lucide-react";
 
+import { useMe } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
 import type { HealthInfo } from "@/types";
 
 /**
- * Banner mode demo: tampil bila backend melaporkan NLP_ENGINE=mock
- * (Bagian 6 rancangan — modul NLP berupa aturan sederhana).
+ * Informasi konfigurasi mesin NLP hanya untuk admin agar tampilan dokter tetap bersih.
  */
 export function MockEngineBanner() {
+  const { data: user } = useMe();
   const { data } = useQuery({
     queryKey: ["health"],
     queryFn: async () => {
@@ -17,17 +18,18 @@ export function MockEngineBanner() {
     },
     staleTime: 5 * 60 * 1000,
     retry: false,
+    enabled: user?.role === "admin",
   });
 
-  if (!data || data.nlp_engine !== "mock") {
+  if (user?.role !== "admin" || !data || data.nlp_engine !== "mock") {
     return null;
   }
 
   return (
     <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 md:px-6">
-      <FlaskConical className="h-4 w-4 shrink-0" />
+      <Info className="h-4 w-4 shrink-0" />
       <span>
-        <strong>Mode demo:</strong> modul NLP menggunakan aturan sederhana
+        <strong>Info Sistem:</strong> Modul pemetaan dikte berjalan dalam mode aturan dasar.
       </span>
     </div>
   );

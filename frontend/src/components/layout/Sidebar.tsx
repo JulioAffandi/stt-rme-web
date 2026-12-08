@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useMe } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
 
 interface NavItemData {
   to: string;
@@ -20,31 +21,32 @@ interface NavItemData {
   end: boolean;
 }
 
-const navSections: { label: string | null; items: NavItemData[] }[] = [
+const doctorSections: { label: string | null; items: NavItemData[] }[] = [
   {
     label: null,
     items: [{ to: "/", label: "Dashboard", icon: LayoutDashboard, end: true }],
   },
   {
-    label: "Data Master",
+    label: "Pelayanan Klinis",
+    items: [
+      { to: "/exam", label: "Pemeriksaan Pasien", icon: Stethoscope, end: false },
+      { to: "/patients", label: "Daftar Pasien", icon: Users, end: true },
+      { to: "/patients/new", label: "Pasien Baru", icon: UserPlus, end: false },
+    ],
+  },
+  {
+    label: "Referensi Medis",
     items: [
       { to: "/master/icd10", label: "Diagnosis ICD-10", icon: FileText, end: false },
-      { to: "/master/drugs", label: "Obat", icon: Pill, end: false },
+      { to: "/master/drugs", label: "Daftar Obat", icon: Pill, end: false },
     ],
-  },
-  {
-    label: "Kunjungan Rawat Jalan",
-    items: [
-      { to: "/patients/new", label: "Pendaftaran Pasien Baru", icon: UserPlus, end: false },
-      { to: "/patients", label: "Pendaftaran Pasien Lama", icon: Users, end: true },
-      { to: "/exam", label: "Pemeriksaan Dokter", icon: Stethoscope, end: false },
-    ],
-  },
-  {
-    label: "Evaluasi",
-    items: [{ to: "/pipeline-logs", label: "Log Pipeline", icon: Activity, end: false }],
   },
 ];
+
+const adminSection: { label: string; items: NavItemData[] } = {
+  label: "Administrasi Sistem",
+  items: [{ to: "/pipeline-logs", label: "Log Evaluasi AI", icon: Activity, end: false }],
+};
 
 function NavItem({
   to,
@@ -63,7 +65,7 @@ function NavItem({
           "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
           isActive
             ? "bg-emerald-600 text-white shadow-sm"
-            : "text-emerald-100/90 hover:bg-emerald-700/60 hover:text-white",
+            : "text-emerald-100/90 hover:bg-emerald-800/80 hover:text-white",
         )
       }
     >
@@ -82,6 +84,9 @@ export function Sidebar({
   onClose?: () => void;
   className?: string;
 }) {
+  const { data: user } = useMe();
+  const sections = user?.role === "admin" ? [...doctorSections, adminSection] : doctorSections;
+
   return (
     <>
       {open && (
@@ -93,26 +98,26 @@ export function Sidebar({
       )}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-emerald-900 text-white transition-transform duration-200",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-emerald-950 text-white transition-transform duration-200",
           "md:static md:h-full md:shrink-0 md:z-auto md:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-2 px-4 py-5">
+        <div className="flex items-center justify-between gap-2 border-b border-emerald-900 px-4 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600">
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-semibold leading-tight">Klinik Demo</p>
-              <p className="text-xs text-emerald-200/80">RME STT-NLP</p>
+              <p className="text-sm font-semibold leading-tight">Klinik Pratama</p>
+              <p className="text-xs text-emerald-200/80">Rekam Medis Elektronik</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="text-emerald-100 hover:bg-emerald-700 hover:text-white md:hidden"
+            className="text-emerald-100 hover:bg-emerald-800 hover:text-white md:hidden"
             onClick={onClose}
             aria-label="Tutup menu"
           >
@@ -120,11 +125,11 @@ export function Sidebar({
           </Button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-          {navSections.map((section) => (
+        <nav aria-label="Navigasi utama" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {sections.map((section) => (
             <div key={section.label ?? "umum"}>
               {section.label && (
-                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">
+                <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-emerald-300/75">
                   {section.label}
                 </p>
               )}
@@ -136,10 +141,6 @@ export function Sidebar({
             </div>
           ))}
         </nav>
-
-        <div className="border-t border-emerald-800 px-4 py-3 text-[11px] text-emerald-200/70">
-          Data demo, bukan data pasien sebenarnya.
-        </div>
       </aside>
     </>
   );

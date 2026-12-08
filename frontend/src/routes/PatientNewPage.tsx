@@ -12,10 +12,8 @@ export function PatientNewPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Pendaftaran Pasien Baru</h1>
-        <p className="text-sm text-slate-500">
-          No. RM dibuat otomatis. Gunakan data fiktif untuk demo.
-        </p>
+        <h1 className="text-2xl font-bold text-slate-900">Pendaftaran Pasien Baru</h1>
+        <p className="text-sm text-slate-500">Nomor Rekam Medis dibuat otomatis oleh sistem.</p>
       </div>
       <Card>
         <CardHeader>

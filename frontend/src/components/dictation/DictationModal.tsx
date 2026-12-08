@@ -1,10 +1,10 @@
 import {
   AlertCircle,
+  CheckCircle2,
   Mic,
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Square,
   Upload,
 } from "lucide-react";
@@ -13,19 +13,14 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import {
-  useDictationJob,
-  useTriggerSampleDictation,
-  useUploadDictation,
-} from "@/hooks/useDictation";
+import { useDictationJob, useUploadDictation } from "@/hooks/useDictation";
 import { useRecorder } from "@/hooks/useRecorder";
 import { cn } from "@/lib/utils";
-import type { DictationSample, MappedFormResult } from "@/types";
+import type { MappedFormResult } from "@/types";
 
 import { AudioWaveform } from "./AudioWaveform";
 import { JobProgressStepper } from "./JobProgressStepper";
 import { ReviewPanel } from "./ReviewPanel";
-import { SamplePicker } from "./SamplePicker";
 import { UploadDropzone } from "./UploadDropzone";
 
 interface DictationModalProps {
@@ -36,15 +31,14 @@ interface DictationModalProps {
   onApplyMappedForm?: (mapped: MappedFormResult, transcript: string) => void;
 }
 
-type InputMode = "record" | "upload" | "sample";
+type InputMode = "record" | "upload";
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  const hundredths = Math.floor((ms % 1000) / 10);
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${pad(minutes)}:${pad(seconds)}.${pad(hundredths)}`;
+  return `${pad(minutes)}:${pad(seconds)}`;
 }
 
 export function DictationModal({
@@ -57,10 +51,8 @@ export function DictationModal({
   const [mode, setMode] = useState<InputMode>("record");
   const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null);
   const [selectedUploadUrl, setSelectedUploadUrl] = useState<string | null>(null);
-
   const [activeJobId, setActiveJobId] = useState<number | null>(null);
 
-  // Recorder hook
   const {
     status: recStatus,
     durationMs,
@@ -75,19 +67,15 @@ export function DictationModal({
     resetRecording,
   } = useRecorder();
 
-  // Mutations & polling query
   const uploadMutation = useUploadDictation(encounterId);
-  const sampleMutation = useTriggerSampleDictation(encounterId);
   const { data: jobData } = useDictationJob(activeJobId);
 
-  // Handle upload file selection
   function handleFileSelected(file: File) {
     setSelectedUploadFile(file);
     if (selectedUploadUrl) URL.revokeObjectURL(selectedUploadUrl);
     setSelectedUploadUrl(URL.createObjectURL(file));
   }
 
-  // Submit audio rekaman atau upload ke backend
   async function handleSubmitAudio() {
     let fileToUpload: Blob | File | null = null;
     let filename = "recording.webm";
@@ -113,17 +101,6 @@ export function DictationModal({
     }
   }
 
-  // Submit via sampel audio
-  async function handleSelectSample(sample: DictationSample) {
-    try {
-      const resp = await sampleMutation.mutateAsync(sample.id);
-      setActiveJobId(resp.job_id);
-    } catch {
-      // Error ditangani
-    }
-  }
-
-  // Reset all
   function handleReset() {
     resetRecording();
     setSelectedUploadFile(null);
@@ -153,10 +130,7 @@ export function DictationModal({
 
   const isBusy =
     uploadMutation.isPending ||
-    sampleMutation.isPending ||
-    (activeJobId !== null &&
-      jobData?.status !== "done" &&
-      jobData?.status !== "error");
+    (activeJobId !== null && jobData?.status !== "done" && jobData?.status !== "error");
 
   const effectiveAudioUrl =
     recAudioUrl ||
@@ -167,57 +141,43 @@ export function DictationModal({
     <Modal
       open={open}
       onClose={handleCloseModal}
-      title="Pencatatan Suara & Transkripsi Medis (Whisper STT)"
+      title="Dikte Suara Pemeriksaan"
       className="max-w-2xl"
     >
       <div className="space-y-4">
-        {/* Tab mode pilihan: Rekam / Upload / Contoh */}
-        <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs font-semibold">
-          <button
-            type="button"
-            disabled={isBusy || recStatus !== "idle"}
-            onClick={() => setMode("record")}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 transition-all",
-              mode === "record"
-                ? "bg-white text-emerald-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900",
-            )}
-          >
-            <Mic className="h-3.5 w-3.5" />
-            Rekam Langsung
-          </button>
-          <button
-            type="button"
-            disabled={isBusy || recStatus !== "idle"}
-            onClick={() => setMode("upload")}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 transition-all",
-              mode === "upload"
-                ? "bg-white text-emerald-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900",
-            )}
-          >
-            <Upload className="h-3.5 w-3.5" />
-            Unggah File Audio
-          </button>
-          <button
-            type="button"
-            disabled={isBusy || recStatus !== "idle"}
-            onClick={() => setMode("sample")}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 transition-all",
-              mode === "sample"
-                ? "bg-white text-emerald-700 shadow-xs"
-                : "text-slate-600 hover:text-slate-900",
-            )}
-          >
-            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-            Contoh Dikte Sidang
-          </button>
-        </div>
+        {!activeJobId && (
+          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              disabled={isBusy || recStatus !== "idle"}
+              onClick={() => setMode("record")}
+              className={cn(
+                "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 transition-all disabled:cursor-not-allowed",
+                mode === "record"
+                  ? "bg-white text-emerald-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900",
+              )}
+            >
+              <Mic className="h-3.5 w-3.5" />
+              Rekam Langsung
+            </button>
+            <button
+              type="button"
+              disabled={isBusy || recStatus !== "idle"}
+              onClick={() => setMode("upload")}
+              className={cn(
+                "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md py-2 transition-all disabled:cursor-not-allowed",
+                mode === "upload"
+                  ? "bg-white text-emerald-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900",
+              )}
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Unggah File Audio
+            </button>
+          </div>
+        )}
 
-        {/* Konten Tab 1: Perekam Mikrofon */}
         {mode === "record" && !activeJobId && (
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <AudioWaveform
@@ -227,7 +187,7 @@ export function DictationModal({
             />
 
             <div className="flex items-center justify-between">
-              <div className="font-mono text-2xl font-bold tracking-tight text-slate-800">
+              <div className="font-mono text-2xl font-bold tabular-nums tracking-tight text-slate-800">
                 {formatDuration(durationMs)}
               </div>
               <div className="flex items-center gap-2">
@@ -243,7 +203,7 @@ export function DictationModal({
                 )}
                 {recStatus === "stopped" && (
                   <Badge variant="default" className="bg-emerald-600">
-                    Selesai Direkam
+                    Siap Diproses
                   </Badge>
                 )}
               </div>
@@ -256,7 +216,6 @@ export function DictationModal({
               </div>
             )}
 
-            {/* Tombol Kontrol Perekaman */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {recStatus === "idle" && (
                 <Button
@@ -264,7 +223,7 @@ export function DictationModal({
                   onClick={startRecording}
                   className="bg-emerald-600 text-white hover:bg-emerald-700"
                 >
-                  <Mic className="mr-1.5 h-4 w-4" /> Mulai Rekam Dikte
+                  <Mic className="h-4 w-4" /> Mulai Rekam
                 </Button>
               )}
 
@@ -274,16 +233,12 @@ export function DictationModal({
                     type="button"
                     variant="outline"
                     onClick={pauseRecording}
-                    className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                    className="border-amber-300 text-amber-800 hover:bg-amber-50"
                   >
-                    <Pause className="mr-1.5 h-4 w-4" /> Jeda
+                    <Pause className="h-4 w-4" /> Jeda
                   </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={stopRecording}
-                  >
-                    <Square className="mr-1.5 h-4 w-4" /> Berhenti Rekam
+                  <Button type="button" variant="destructive" onClick={stopRecording}>
+                    <Square className="h-4 w-4" /> Selesai Rekam
                   </Button>
                 </>
               )}
@@ -295,34 +250,26 @@ export function DictationModal({
                     onClick={resumeRecording}
                     className="bg-emerald-600 text-white hover:bg-emerald-700"
                   >
-                    <Play className="mr-1.5 h-4 w-4" /> Lanjutkan
+                    <Play className="h-4 w-4" /> Lanjutkan
                   </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={stopRecording}
-                  >
-                    <Square className="mr-1.5 h-4 w-4" /> Berhenti
+                  <Button type="button" variant="destructive" onClick={stopRecording}>
+                    <Square className="h-4 w-4" /> Selesai Rekam
                   </Button>
                 </>
               )}
 
               {recStatus === "stopped" && (
                 <>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetRecording}
-                  >
-                    <RotateCcw className="mr-1.5 h-4 w-4" /> Rekam Ulang
+                  <Button type="button" variant="outline" onClick={resetRecording}>
+                    <RotateCcw className="h-4 w-4" /> Rekam Ulang
                   </Button>
                   <Button
                     type="button"
                     onClick={handleSubmitAudio}
                     disabled={uploadMutation.isPending}
-                    className="bg-blue-600 text-white hover:bg-blue-700"
+                    className="bg-emerald-600 text-white hover:bg-emerald-700"
                   >
-                    <Sparkles className="mr-1.5 h-4 w-4" /> Transkripsi Audio Ini
+                    <CheckCircle2 className="h-4 w-4" /> Proses Transkripsi
                   </Button>
                 </>
               )}
@@ -330,7 +277,6 @@ export function DictationModal({
           </div>
         )}
 
-        {/* Konten Tab 2: Upload File Audio */}
         {mode === "upload" && !activeJobId && (
           <div className="space-y-3">
             <UploadDropzone
@@ -350,24 +296,15 @@ export function DictationModal({
                   type="button"
                   onClick={handleSubmitAudio}
                   disabled={uploadMutation.isPending}
-                  className="bg-blue-600 text-white hover:bg-blue-700"
+                  className="bg-emerald-600 text-white hover:bg-emerald-700"
                 >
-                  <Sparkles className="mr-1.5 h-4 w-4" /> Transkripsikan File
+                  <CheckCircle2 className="h-4 w-4" /> Proses Transkripsi
                 </Button>
               </div>
             )}
           </div>
         )}
 
-        {/* Konten Tab 3: Contoh Dikte Klinis untuk Sidang */}
-        {mode === "sample" && !activeJobId && (
-          <SamplePicker
-            onSelectSample={handleSelectSample}
-            disabled={sampleMutation.isPending}
-          />
-        )}
-
-        {/* Tampilan Job Processing & Stepper */}
         {activeJobId && (
           <div className="space-y-4">
             <JobProgressStepper
@@ -376,7 +313,6 @@ export function DictationModal({
               error={jobData?.error}
             />
 
-            {/* Panel Review Klinis & Supervisi Dokter (Fase 4, Bagian 4.2) */}
             {jobData?.status === "done" && jobData.result && (
               <ReviewPanel
                 initialResult={jobData.result}
