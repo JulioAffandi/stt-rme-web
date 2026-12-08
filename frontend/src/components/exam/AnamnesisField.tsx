@@ -15,17 +15,21 @@ export function AnamnesisField({
 }) {
   return (
     <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="exam-anamnesis" className="text-base font-semibold">
-          Anamnesa
-        </Label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Label htmlFor="exam-anamnesis" className="text-base font-semibold text-slate-900">
+            Anamnesa (Subjektif)
+          </Label>
+          <p className="text-xs text-slate-500">
+            Catat keluhan utama dan riwayat penyakit sekarang, atau gunakan dikte suara.
+          </p>
+        </div>
         <Button
           type="button"
           onClick={onOpenDictation}
-          title="Buka perekam suara dan transkripsi Whisper STT"
-          className="bg-blue-600 text-white shadow-xs hover:bg-blue-700 active:scale-95"
+          className="bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
         >
-          <Mic className="mr-1.5 h-4 w-4" /> Pencatatan Suara
+          <Mic className="h-4 w-4" /> Dikte Suara
         </Button>
       </div>
       <Textarea
@@ -33,7 +37,7 @@ export function AnamnesisField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={5000}
-        placeholder="Keluhan utama, riwayat penyakit sekarang..."
+        placeholder="Keluhan utama, onset, gejala penyerta, riwayat penyakit sekarang..."
         className="min-h-28 text-sm"
       />
     </section>

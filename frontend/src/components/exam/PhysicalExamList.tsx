@@ -1,11 +1,11 @@
-import { Sparkles } from "lucide-react";
-
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { BODY_SITES } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { NORMAL_TEXT, type PhysicalMap } from "./examState";
 
-/** 12 baris organ: checkbox + input. Tak dicentang => "Normal" & disabled. */
+/** 12 organ pemeriksaan fisik: grid 2 kolom agar ringkas. Tak dicentang => "Normal". */
 export function PhysicalExamList({
   value,
   onChange,
@@ -13,6 +13,8 @@ export function PhysicalExamList({
   value: PhysicalMap;
   onChange: (value: PhysicalMap) => void;
 }) {
+  const abnormalCount = BODY_SITES.filter((site) => value[site]?.checked).length;
+
   function toggle(site: string, checked: boolean) {
     onChange({
       ...value,
@@ -25,41 +27,64 @@ export function PhysicalExamList({
   }
 
   return (
-    <section className="space-y-2">
-      <h3 className="text-base font-semibold text-slate-800">Pemeriksaan Fisik</h3>
-      <p className="text-xs text-slate-500">
-        Centang organ untuk mengisi temuan abnormal. Tanpa centang dianggap Normal.
-      </p>
-      <div className="divide-y rounded-md border">
+    <section className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-base font-semibold text-slate-900">Pemeriksaan Fisik (Objektif)</h3>
+          <p className="text-xs text-slate-500">
+            Centang organ yang memiliki temuan abnormal. Organ yang tidak dicentang tercatat Normal.
+          </p>
+        </div>
+        <Badge
+          variant="outline"
+          className={
+            abnormalCount > 0
+              ? "border-amber-300 bg-amber-50 text-amber-900"
+              : "border-slate-200 bg-slate-50 text-slate-600"
+          }
+        >
+          {abnormalCount > 0 ? `${abnormalCount} Temuan Abnormal` : "Semua Organ Normal"}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         {BODY_SITES.map((site) => {
           const row = value[site] ?? { checked: false, finding: NORMAL_TEXT };
           const inputId = `exam-physical-${site.replace(/\s+/g, "-").toLowerCase()}`;
           return (
             <div
               key={site}
-              className="grid grid-cols-[1fr] items-center gap-2 px-3 py-2 sm:grid-cols-[12rem_1fr]"
+              className={cn(
+                "space-y-1.5 rounded-lg border p-2.5 transition-colors",
+                row.checked
+                  ? "border-emerald-300 bg-emerald-50/40"
+                  : "border-slate-200 bg-white",
+              )}
             >
-              <label
-                htmlFor={`${inputId}-check`}
-                className="flex items-center gap-2 text-sm font-medium"
-              >
-                <input
-                  id={`${inputId}-check`}
-                  type="checkbox"
-                  checked={row.checked}
-                  onChange={(e) => toggle(site, e.target.checked)}
-                  className="h-4 w-4 accent-emerald-600"
-                />
-                <span>{site}</span>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor={`${inputId}-check`}
+                  className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-800"
+                >
+                  <input
+                    id={`${inputId}-check`}
+                    type="checkbox"
+                    checked={row.checked}
+                    onChange={(e) => toggle(site, e.target.checked)}
+                    className="h-4 w-4 cursor-pointer accent-emerald-600"
+                  />
+                  <span>{site}</span>
+                </label>
                 {row.source === "ai" && row.checked && (
-                  <span
-                    title="Terisi otomatis oleh AI — verifikasi dokter"
-                    className="inline-flex items-center text-emerald-600"
+                  <Badge
+                    variant="outline"
+                    className="border-emerald-300 bg-white text-xs text-emerald-800"
+                    title="Terisi dari dikte suara — mohon verifikasi dokter"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </span>
+                    AI · Cek
+                  </Badge>
                 )}
-              </label>
+              </div>
               <Input
                 id={inputId}
                 aria-label={`Temuan ${site}`}
@@ -67,7 +92,8 @@ export function PhysicalExamList({
                 disabled={!row.checked}
                 onChange={(e) => setFinding(site, e.target.value)}
                 maxLength={500}
-                placeholder={row.checked ? "Tuliskan temuan..." : undefined}
+                placeholder={row.checked ? "Tuliskan temuan klinis..." : undefined}
+                className={cn("h-8 text-sm", !row.checked && "bg-slate-50 text-slate-500")}
               />
             </div>
           );

@@ -70,7 +70,7 @@ export function PatientDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <aside>
-          <PatientCard patient={patient} />
+          <PatientCard patient={patient} hideHistoryLink />
         </aside>
 
         <div className="min-w-0 space-y-4">

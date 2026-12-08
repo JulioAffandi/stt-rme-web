@@ -2,12 +2,12 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Stethoscope } from "lucide-react";
 
-import { getApiErrorMessage } from "@/lib/api";
-import { useLogin, useMe } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLogin, useMe } from "@/hooks/useAuth";
+import { getApiErrorMessage } from "@/lib/api";
 
 export function LoginPage() {
   const { data: user } = useMe();
@@ -34,14 +34,16 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <Card className="w-full max-w-md shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <Card className="w-full max-w-md border-slate-200 shadow-md">
         <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
             <Stethoscope className="h-6 w-6" />
           </div>
-          <CardTitle className="text-xl">Klinik Demo</CardTitle>
-          <CardDescription>Masuk ke sistem RME berbasis Speech-to-Text &amp; NLP</CardDescription>
+          <CardTitle className="text-xl text-slate-900">Rekam Medis Elektronik</CardTitle>
+          <CardDescription>
+            Masuk menggunakan akun dokter atau petugas klinik untuk memulai pelayanan.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -52,13 +54,13 @@ export function LoginPage() {
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="dr.julio@klinikdemo.id"
+                placeholder="nama@klinik.id"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Kata Sandi</Label>
               <Input
                 id="password"
                 type="password"
@@ -75,7 +77,7 @@ export function LoginPage() {
                 role="alert"
                 className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
               >
-                {getApiErrorMessage(login.error, "Gagal masuk. Periksa email dan password.")}
+                {getApiErrorMessage(login.error, "Gagal masuk. Periksa email dan kata sandi.")}
               </p>
             )}
 
@@ -88,15 +90,6 @@ export function LoginPage() {
               Masuk
             </Button>
           </form>
-
-          <div className="mt-5 rounded-md bg-slate-50 p-3 text-xs text-slate-600">
-            <p className="font-medium text-slate-700">Akun demo</p>
-            <p className="mt-1">
-              Dokter: dr.julio@klinikdemo.id / demo123
-              <br />
-              Admin: admin@klinikdemo.id / demo123
-            </p>
-          </div>
         </CardContent>
       </Card>
     </div>

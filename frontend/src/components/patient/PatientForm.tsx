@@ -119,10 +119,14 @@ export function PatientForm({
       )}
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700">
+        <Button
+          type="submit"
+          disabled={submitting}
+          className="bg-emerald-600 text-white hover:bg-emerald-700"
+        >
           {submitting ? "Menyimpan..." : submitLabel}
         </Button>
-        <Button type="button" variant="destructive" onClick={onCancel} className="bg-red-600">
+        <Button type="button" variant="outline" onClick={onCancel}>
           Batal
         </Button>
       </div>

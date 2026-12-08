@@ -1,26 +1,27 @@
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDrugSearch, useIcd10Search, useProcedureSearch } from "@/hooks/useRme";
-import { formatRupiah } from "@/lib/format";
 import type { DataSource } from "@/types";
 
 import type { DiagnosisRow, MedicationRow, ProcedureRow } from "./examState";
 import { PickerModal } from "./PickerModal";
 
 const th = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600";
-const td = "px-3 py-2 text-sm";
+const td = "px-3 py-2 text-sm text-slate-800";
 
 function AiMark({ source }: { source: DataSource }) {
   if (source !== "ai") return null;
   return (
-    <span
-      title="Terisi otomatis oleh AI — verifikasi dokter"
-      className="ml-1 inline-flex align-middle text-emerald-600"
+    <Badge
+      variant="outline"
+      title="Terisi dari dikte suara — mohon verifikasi dokter"
+      className="ml-2 border-emerald-300 bg-emerald-50 text-xs font-medium text-emerald-800"
     >
-      <Sparkles className="h-3.5 w-3.5" />
-    </span>
+      AI · Cek
+    </Badge>
   );
 }
 
@@ -35,8 +36,14 @@ function SectionHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h3 className="text-base font-semibold text-slate-800">{title}</h3>
-      <Button type="button" onClick={onAdd} className="bg-blue-600 text-white hover:bg-blue-700">
+      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={onAdd}
+        className="border-emerald-300 text-emerald-800 hover:bg-emerald-50 hover:text-emerald-900"
+      >
         <Plus /> {addLabel}
       </Button>
     </div>
@@ -51,11 +58,11 @@ function RemoveButton({ onClick, label }: { onClick: () => void; label: string }
   );
 }
 
-function EmptyRow({ colSpan }: { colSpan: number }) {
+function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-3 py-6 text-center text-sm text-slate-500">
-        Belum ada data
+      <td colSpan={colSpan} className="px-3 py-5 text-center text-sm text-slate-500">
+        {text}
       </td>
     </tr>
   );
@@ -71,27 +78,29 @@ export function DiagnosisTable({
   const [open, setOpen] = useState(false);
   return (
     <section className="space-y-2">
-      <SectionHeader title="Diagnosa" addLabel="Input Diagnosa" onAdd={() => setOpen(true)} />
-      <div className="overflow-x-auto rounded-md border">
+      <SectionHeader title="Diagnosa (Asesmen)" addLabel="Tambah Diagnosa" onAdd={() => setOpen(true)} />
+      <div className="overflow-x-auto rounded-md border border-slate-200">
         <table className="w-full">
           <thead className="bg-slate-50">
             <tr>
-              <th className={th}>No</th>
-              <th className={th}>Kode ICD</th>
+              <th className={`${th} w-12`}>No</th>
+              <th className={`${th} w-28`}>Kode ICD</th>
               <th className={th}>Nama Diagnosa</th>
-              <th className={th}>
+              <th className={`${th} w-14`}>
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
-            {rows.length === 0 && <EmptyRow colSpan={4} />}
+          <tbody className="divide-y divide-slate-100">
+            {rows.length === 0 && <EmptyRow colSpan={4} text="Belum ada diagnosa tercatat." />}
             {rows.map((row, i) => (
               <tr key={`${row.icd_code}-${i}`}>
-                <td className={td}>{i + 1}</td>
-                <td className={td}>{row.icd_code ?? "-"}</td>
+                <td className={`${td} tabular-nums text-slate-500`}>{i + 1}</td>
+                <td className={`${td} font-mono text-xs tabular-nums text-emerald-800`}>
+                  {row.icd_code ?? "-"}
+                </td>
                 <td className={td}>
-                  {row.name}
+                  <span className="font-medium">{row.name}</span>
                   <AiMark source={row.source} />
                 </td>
                 <td className={`${td} text-right`}>
@@ -108,13 +117,13 @@ export function DiagnosisTable({
       <PickerModal
         open={open}
         title="Cari Diagnosa (ICD-10)"
-        placeholder="Ketik kode atau nama diagnosa"
+        placeholder="Ketik kode ICD-10 atau nama diagnosa..."
         useSearch={useIcd10Search}
         getKey={(item) => item.code}
         renderItem={(item) => (
           <>
             <span>{item.name}</span>
-            <span className="font-mono text-xs text-slate-500">{item.code}</span>
+            <span className="font-mono text-xs tabular-nums text-slate-500">{item.code}</span>
           </>
         )}
         onPick={(item) => {
@@ -131,15 +140,12 @@ export function DiagnosisTable({
 
 export function MedicationTable({
   rows,
-  doctorName,
   onChange,
 }: {
   rows: MedicationRow[];
-  doctorName: string | null;
   onChange: (rows: MedicationRow[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const total = rows.reduce((sum, r) => sum + r.drug.price * r.quantity, 0);
 
   function setQuantity(index: number, raw: string) {
     const quantity = Math.min(9999, Math.max(1, Math.floor(Number(raw)) || 1));
@@ -148,33 +154,30 @@ export function MedicationTable({
 
   return (
     <section className="space-y-2">
-      <SectionHeader title="Obat" addLabel="Input Obat" onAdd={() => setOpen(true)} />
-      <div className="overflow-x-auto rounded-md border">
+      <SectionHeader title="Terapi / Resep Obat" addLabel="Tambah Obat" onAdd={() => setOpen(true)} />
+      <div className="overflow-x-auto rounded-md border border-slate-200">
         <table className="w-full">
           <thead className="bg-slate-50">
             <tr>
-              <th className={th}>No</th>
+              <th className={`${th} w-12`}>No</th>
               <th className={th}>Nama Obat</th>
-              <th className={th}>Dokter</th>
-              <th className={th}>Harga</th>
-              <th className={th}>Jumlah</th>
-              <th className={th}>Subtotal</th>
-              <th className={th}>
+              <th className={`${th} w-32`}>Sediaan</th>
+              <th className={`${th} w-28`}>Jumlah</th>
+              <th className={`${th} w-14`}>
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
-            {rows.length === 0 && <EmptyRow colSpan={7} />}
+          <tbody className="divide-y divide-slate-100">
+            {rows.length === 0 && <EmptyRow colSpan={5} text="Belum ada obat diresepkan." />}
             {rows.map((row, i) => (
               <tr key={row.drug.id}>
-                <td className={td}>{i + 1}</td>
+                <td className={`${td} tabular-nums text-slate-500`}>{i + 1}</td>
                 <td className={td}>
-                  {row.drug.name}
+                  <span className="font-medium">{row.drug.name}</span>
                   <AiMark source={row.source} />
                 </td>
-                <td className={td}>{doctorName ?? "-"}</td>
-                <td className={td}>{formatRupiah(row.drug.price)}</td>
+                <td className={`${td} capitalize text-slate-600`}>{row.drug.unit || "-"}</td>
                 <td className={td}>
                   <input
                     type="number"
@@ -183,10 +186,9 @@ export function MedicationTable({
                     aria-label={`Jumlah ${row.drug.name}`}
                     value={row.quantity}
                     onChange={(e) => setQuantity(i, e.target.value)}
-                    className="h-8 w-20 rounded-md border border-input px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="h-8 w-20 rounded-md border border-input px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                   />
                 </td>
-                <td className={td}>{formatRupiah(row.drug.price * row.quantity)}</td>
                 <td className={`${td} text-right`}>
                   <RemoveButton
                     label={`Hapus obat ${row.drug.name}`}
@@ -196,32 +198,18 @@ export function MedicationTable({
               </tr>
             ))}
           </tbody>
-          {rows.length > 0 && (
-            <tfoot className="bg-slate-50">
-              <tr>
-                <td colSpan={5} className={`${td} text-right font-semibold`}>
-                  Total Obat
-                </td>
-                <td colSpan={2} className={`${td} font-semibold`}>
-                  {formatRupiah(total)}
-                </td>
-              </tr>
-            </tfoot>
-          )}
         </table>
       </div>
       <PickerModal
         open={open}
         title="Cari Obat"
-        placeholder="Ketik nama obat"
+        placeholder="Ketik nama obat..."
         useSearch={useDrugSearch}
         getKey={(item) => item.id}
         renderItem={(item) => (
           <>
-            <span>
-              {item.name} <span className="text-xs text-slate-500">({item.unit})</span>
-            </span>
-            <span className="text-xs text-slate-500">{formatRupiah(item.price)}</span>
+            <span className="font-medium">{item.name}</span>
+            <span className="text-xs capitalize text-slate-500">{item.unit}</span>
           </>
         )}
         onPick={(item) => {
@@ -244,32 +232,29 @@ export function ProcedureTable({
   onChange: (rows: ProcedureRow[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const total = rows.reduce((sum, r) => sum + r.procedure.price, 0);
   return (
     <section className="space-y-2">
-      <SectionHeader title="Tindakan" addLabel="Input Tindakan" onAdd={() => setOpen(true)} />
-      <div className="overflow-x-auto rounded-md border">
+      <SectionHeader title="Tindakan Medis" addLabel="Tambah Tindakan" onAdd={() => setOpen(true)} />
+      <div className="overflow-x-auto rounded-md border border-slate-200">
         <table className="w-full">
           <thead className="bg-slate-50">
             <tr>
-              <th className={th}>No</th>
+              <th className={`${th} w-12`}>No</th>
               <th className={th}>Nama Tindakan</th>
-              <th className={th}>Biaya</th>
-              <th className={th}>
+              <th className={`${th} w-14`}>
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
-            {rows.length === 0 && <EmptyRow colSpan={4} />}
+          <tbody className="divide-y divide-slate-100">
+            {rows.length === 0 && <EmptyRow colSpan={3} text="Belum ada tindakan medis." />}
             {rows.map((row, i) => (
               <tr key={row.procedure.id}>
-                <td className={td}>{i + 1}</td>
+                <td className={`${td} tabular-nums text-slate-500`}>{i + 1}</td>
                 <td className={td}>
-                  {row.procedure.name}
+                  <span className="font-medium">{row.procedure.name}</span>
                   <AiMark source={row.source} />
                 </td>
-                <td className={td}>{formatRupiah(row.procedure.price)}</td>
                 <td className={`${td} text-right`}>
                   <RemoveButton
                     label={`Hapus tindakan ${row.procedure.name}`}
@@ -279,32 +264,15 @@ export function ProcedureTable({
               </tr>
             ))}
           </tbody>
-          {rows.length > 0 && (
-            <tfoot className="bg-slate-50">
-              <tr>
-                <td colSpan={2} className={`${td} text-right font-semibold`}>
-                  Total Tindakan
-                </td>
-                <td colSpan={2} className={`${td} font-semibold`}>
-                  {formatRupiah(total)}
-                </td>
-              </tr>
-            </tfoot>
-          )}
         </table>
       </div>
       <PickerModal
         open={open}
-        title="Cari Tindakan"
-        placeholder="Ketik nama tindakan"
+        title="Cari Tindakan Medis"
+        placeholder="Ketik nama tindakan..."
         useSearch={useProcedureSearch}
         getKey={(item) => item.id}
-        renderItem={(item) => (
-          <>
-            <span>{item.name}</span>
-            <span className="text-xs text-slate-500">{formatRupiah(item.price)}</span>
-          </>
-        )}
+        renderItem={(item) => <span className="font-medium">{item.name}</span>}
         onPick={(item) => {
           if (!rows.some((r) => r.procedure.id === item.id)) {
             onChange([...rows, { procedure: item, source: "manual" }]);
